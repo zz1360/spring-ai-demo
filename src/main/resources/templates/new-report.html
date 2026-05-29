@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>新建报告任务</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #17202a;
+            --muted: #5f6b7a;
+            --line: #d9e1ea;
+            --surface: #f6f8fb;
+            --accent: #0f766e;
+            --accent-weak: #d9f3ee;
+            --danger: #b91c1c;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--ink);
+            background: #fff;
+            line-height: 1.55;
+        }
+        main {
+            width: min(860px, calc(100% - 48px));
+            margin: 0 auto;
+            padding: 36px 0 52px;
+        }
+        header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1.2;
+        }
+        form {
+            display: grid;
+            gap: 18px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+        label {
+            display: grid;
+            gap: 7px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        select,
+        input {
+            width: 100%;
+            min-height: 40px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 8px 10px;
+            color: var(--ink);
+            background: #fff;
+            font: inherit;
+        }
+        select[multiple] {
+            min-height: 132px;
+        }
+        .field {
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+        }
+        .field.full {
+            grid-column: 1 / -1;
+        }
+        .error {
+            color: var(--danger);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 4px;
+        }
+        .button,
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            color: var(--accent);
+            background: #fff;
+            text-decoration: none;
+            font-weight: 700;
+            cursor: pointer;
+            font: inherit;
+        }
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .button:hover,
+        button:hover {
+            background: var(--accent-weak);
+        }
+        button.primary:hover {
+            background: #0b625c;
+        }
+        @media (max-width: 720px) {
+            main {
+                width: min(100% - 28px, 860px);
+                padding-top: 24px;
+            }
+            header,
+            .grid,
+            .actions {
+                display: block;
+            }
+            h1 {
+                font-size: 26px;
+            }
+            .field,
+            .actions .button,
+            .actions button {
+                margin-top: 12px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <p class="eyebrow">REPORT ANALYSIS AGENT</p>
+            <h1>新建报告任务</h1>
+        </div>
+        <a class="button" href="/">返回列表</a>
+    </header>
+
+    <form method="post" action="/reports" th:object="${form}">
+        <div class="grid">
+            <div class="field">
+                <label>
+                    诊断对象
+                    <select th:field="*{diagnosisObjectKey}" required>
+                        <option th:each="object : ${diagnosisObjects}"
+                                th:value="${object.key()}"
+                                th:text="${object.label()}">客户A</option>
+                    </select>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('diagnosisObjectKey')}" th:errors="*{diagnosisObjectKey}">请选择有效的诊断对象</div>
+            </div>
+
+            <div class="field">
+                <label>
+                    归因对象类型
+                    <select id="attributionObjectType" th:field="*{attributionObjectType}" required>
+                        <option th:each="type : ${attributionTypes}" th:value="${type}" th:text="${type}">person</option>
+                    </select>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('attributionObjectType')}" th:errors="*{attributionObjectType}">请选择归因对象类型</div>
+            </div>
+
+            <div class="field full">
+                <label>
+                    归因对象
+                    <select id="attributionObjectIds" th:field="*{attributionObjectIds}" multiple>
+                        <option value="">全部对象</option>
+                        <option th:each="object : ${attributionObjects}"
+                                th:value="${object.objectId()}"
+                                th:text="${object.label()}"
+                                th:attr="data-type=${object.objectType()}">张三</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="field">
+                <label>
+                    开始日期
+                    <input type="date" th:field="*{startDate}" required>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}">请选择开始日期</div>
+            </div>
+
+            <div class="field">
+                <label>
+                    结束日期
+                    <input type="date" th:field="*{endDate}" required>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">请选择结束日期</div>
+                <div class="error" th:if="${#fields.hasErrors('dateRangeValid')}" th:errors="*{dateRangeValid}">开始日期必须早于或等于结束日期</div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <a class="button" href="/">取消</a>
+            <button class="primary" type="submit">提交</button>
+        </div>
+    </form>
+</main>
+<script>
+    const attributionType = document.getElementById('attributionObjectType');
+    const attributionIds = document.getElementById('attributionObjectIds');
+
+    function syncAttributionOptions() {
+        const selectedType = attributionType.value;
+        Array.from(attributionIds.options).forEach((option) => {
+            if (!option.dataset.type) {
+                return;
+            }
+            const visible = option.dataset.type === selectedType;
+            option.hidden = !visible;
+            option.disabled = !visible;
+            if (!visible) {
+                option.selected = false;
+            }
+        });
+    }
+
+    attributionType.addEventListener('change', syncAttributionOptions);
+    syncAttributionOptions();
+</script>
+</body>
+</html>

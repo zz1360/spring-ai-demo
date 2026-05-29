@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <title th:text="'诊断报告 - ' + ${analysis.displayName}">诊断报告</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #17202a;
+            --muted: #5f6b7a;
+            --line: #d9e1ea;
+            --surface: #f6f8fb;
+            --accent: #0f766e;
+            --accent-weak: #d9f3ee;
+            --danger: #b42318;
+            --warning: #b76e00;
+            --positive: #166534;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--ink);
+            background: #ffffff;
+            line-height: 1.55;
+        }
+        .report {
+            width: min(1120px, calc(100% - 48px));
+            margin: 0 auto;
+            padding: 36px 0 48px;
+        }
+        .hero {
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 24px;
+            margin-bottom: 24px;
+        }
+        .eyebrow {
+            margin: 0 0 8px;
+            font-size: 13px;
+            color: var(--accent);
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            line-height: 1.2;
+        }
+        h2 {
+            margin: 0 0 14px;
+            font-size: 20px;
+        }
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .meta span {
+            padding: 6px 10px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 6px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+        .panel {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 18px;
+            background: #fff;
+        }
+        .span-4 {
+            grid-column: span 4;
+        }
+        .span-8 {
+            grid-column: span 8;
+        }
+        .span-12 {
+            grid-column: span 12;
+        }
+        .score {
+            font-size: 64px;
+            line-height: 1;
+            font-weight: 800;
+            color: var(--accent);
+        }
+        .score-label {
+            color: var(--muted);
+            margin-top: 8px;
+        }
+        .summary {
+            font-size: 17px;
+            margin: 0 0 12px;
+        }
+        .recommendations {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .recommendations li {
+            margin: 8px 0;
+        }
+        .finding {
+            border-left: 4px solid var(--warning);
+            padding: 10px 12px;
+            background: var(--surface);
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        .finding.critical {
+            border-left-color: var(--danger);
+        }
+        .finding.positive {
+            border-left-color: var(--positive);
+        }
+        .finding-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border-bottom: 1px solid var(--line);
+            padding: 10px 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            color: var(--muted);
+            font-weight: 700;
+            background: var(--surface);
+        }
+        .badge {
+            display: inline-block;
+            min-width: 48px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--accent-weak);
+            color: var(--accent);
+            text-align: center;
+            font-weight: 700;
+        }
+        .bar-row {
+            display: grid;
+            grid-template-columns: 110px 1fr 44px;
+            gap: 10px;
+            align-items: center;
+            margin: 9px 0;
+            font-size: 13px;
+        }
+        .bar-track {
+            height: 10px;
+            background: var(--surface);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+        }
+        .bar {
+            height: 100%;
+            width: 0;
+            background: var(--accent);
+        }
+        .empty {
+            color: var(--muted);
+            padding: 16px;
+            background: var(--surface);
+            border-radius: 6px;
+        }
+        footer {
+            margin-top: 28px;
+            color: var(--muted);
+            font-size: 12px;
+            border-top: 1px solid var(--line);
+            padding-top: 14px;
+        }
+        @media (max-width: 780px) {
+            .report {
+                width: min(100% - 28px, 1120px);
+                padding-top: 24px;
+            }
+            h1 {
+                font-size: 26px;
+            }
+            .span-4,
+            .span-8 {
+                grid-column: span 12;
+            }
+            .score {
+                font-size: 52px;
+            }
+            table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="report">
+    <section class="hero">
+        <p class="eyebrow">REPORT ANALYSIS AGENT</p>
+        <h1 th:text="${analysis.displayName} + ' 诊断报告'">诊断报告</h1>
+        <div class="meta">
+            <span th:text="'诊断对象：' + ${analysis.request.diagnosisObjectType} + ' / ' + ${analysis.request.diagnosisObjectId}">诊断对象</span>
+            <span th:text="'归因对象：' + ${analysis.request.attributionObjectType}">归因对象</span>
+            <span th:text="'时间段：' + ${analysis.startDate} + ' 至 ' + ${analysis.endDate}">时间段</span>
+            <span th:text="'样本数：' + ${analysis.observationCount}">样本数</span>
+            <span th:text="'AI模式：' + ${analysis.insight.mode}">AI模式</span>
+        </div>
+    </section>
+
+    <section class="grid">
+        <div class="panel span-4">
+            <h2>综合健康分</h2>
+            <div class="score" th:text="${analysis.healthScore}">0</div>
+            <div class="score-label">满分 100，综合指标表现、基线偏差和归因影响计算。</div>
+        </div>
+        <div class="panel span-8">
+            <h2>智能摘要</h2>
+            <p class="summary" th:text="${analysis.insight.summary}">摘要</p>
+            <ol class="recommendations">
+                <li th:each="recommendation : ${analysis.insight.recommendations}" th:text="${recommendation}">建议</li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="grid">
+        <div class="panel span-8">
+            <h2>关键发现</h2>
+            <div th:if="${#lists.isEmpty(analysis.findings)}" class="empty">暂无关键发现。</div>
+            <div th:each="finding : ${analysis.findings}" class="finding" th:classappend="${finding.severity}">
+                <div class="finding-title" th:text="${finding.title}">发现标题</div>
+                <div th:text="${finding.detail}">发现详情</div>
+            </div>
+        </div>
+        <div class="panel span-4">
+            <h2>趋势概览</h2>
+            <div th:if="${#lists.isEmpty(analysis.trendPoints)}" class="empty">暂无趋势数据。</div>
+            <div th:each="point : ${analysis.trendPoints}" class="bar-row">
+                <span th:text="${point.date}">2026-05-01</span>
+                <span class="bar-track"><span class="bar" th:style="'width:' + ${point.healthScore} + '%'"></span></span>
+                <strong th:text="${point.healthScore}">0</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel span-12">
+        <h2>归因对象影响排名</h2>
+        <div th:if="${#lists.isEmpty(analysis.attributionImpacts)}" class="empty">暂无归因对象数据。</div>
+        <table th:if="${!#lists.isEmpty(analysis.attributionImpacts)}">
+            <thead>
+            <tr>
+                <th>排名</th>
+                <th>归因对象</th>
+                <th>负向影响</th>
+                <th>健康分</th>
+                <th>重点指标</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="impact, stat : ${analysis.attributionImpacts}">
+                <td th:text="${stat.count}">1</td>
+                <td>
+                    <strong th:text="${impact.attributionObjectName}">对象名称</strong>
+                    <div th:text="${impact.attributionObjectId}">对象ID</div>
+                </td>
+                <td><span class="badge" th:text="${impact.impactScore} + '%'">0%</span></td>
+                <td th:text="${impact.healthScore}">0</td>
+                <td th:text="${#strings.listJoin(impact.keyMetrics, '、')}">指标</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel span-12" style="margin-top: 22px;">
+        <h2>指标明细</h2>
+        <div th:if="${#lists.isEmpty(analysis.metricSummaries)}" class="empty">暂无指标数据。</div>
+        <table th:if="${!#lists.isEmpty(analysis.metricSummaries)}">
+            <thead>
+            <tr>
+                <th>指标</th>
+                <th>方向</th>
+                <th>实际均值</th>
+                <th>基线均值</th>
+                <th>偏差</th>
+                <th>健康分</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="metric : ${analysis.metricSummaries}">
+                <td th:text="${metric.metricName}">指标</td>
+                <td th:text="${metric.metricDirection.name() == 'HIGHER_BETTER' ? '越高越好' : '越低越好'}">方向</td>
+                <td th:text="${metric.actualAverage} + ${metric.unit}">0</td>
+                <td th:text="${metric.baselineAverage} + ${metric.unit}">0</td>
+                <td th:text="${metric.deltaPercent} + '%'">0%</td>
+                <td><span class="badge" th:text="${metric.score}">0</span></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer>
+        <div th:text="'生成时间：' + ${generatedAt}">生成时间</div>
+        <div>本报告由 Spring AI 报表分析智能体生成。当前版本使用模拟数据库，可在后续替换为真实数据源。</div>
+    </footer>
+</main>
+</body>
+</html>

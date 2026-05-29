@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>报表分析智能体</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #17202a;
+            --muted: #5f6b7a;
+            --line: #d9e1ea;
+            --surface: #f6f8fb;
+            --accent: #0f766e;
+            --accent-weak: #d9f3ee;
+            --warn: #b45309;
+            --warn-weak: #fff3d7;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--ink);
+            background: #fff;
+            line-height: 1.55;
+        }
+        main {
+            width: min(1120px, calc(100% - 48px));
+            margin: 0 auto;
+            padding: 36px 0 52px;
+        }
+        header {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 20px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 20px;
+            margin-bottom: 22px;
+        }
+        .eyebrow {
+            margin: 0 0 8px;
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1.2;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .count {
+            min-width: 112px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--surface);
+            text-align: center;
+            color: var(--muted);
+        }
+        .count strong {
+            display: block;
+            color: var(--accent);
+            font-size: 24px;
+            line-height: 1.1;
+        }
+        .button,
+        button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            color: var(--accent);
+            background: #fff;
+            text-decoration: none;
+            font-weight: 700;
+            cursor: pointer;
+            font: inherit;
+        }
+        .button.primary,
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .button:hover,
+        button:hover {
+            background: var(--accent-weak);
+        }
+        .button.primary:hover,
+        button.primary:hover {
+            background: #0b625c;
+        }
+        .message,
+        .empty {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            padding: 14px 16px;
+            color: var(--muted);
+            margin-bottom: 16px;
+        }
+        .filters {
+            display: flex;
+            align-items: end;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--surface);
+            margin-bottom: 18px;
+        }
+        label {
+            display: grid;
+            gap: 6px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        select {
+            min-width: 180px;
+            min-height: 38px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 7px 10px;
+            color: var(--ink);
+            background: #fff;
+            font: inherit;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border-bottom: 1px solid var(--line);
+            padding: 13px 10px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            color: var(--muted);
+            background: var(--surface);
+            font-weight: 700;
+        }
+        .title-link {
+            color: var(--ink);
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .title-link:hover {
+            color: var(--accent);
+            text-decoration: underline;
+        }
+        .summary,
+        .file-name,
+        .error {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+        .error {
+            color: var(--warn);
+        }
+        .status {
+            display: inline-flex;
+            align-items: center;
+            min-height: 28px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--warn-weak);
+            color: var(--warn);
+            white-space: nowrap;
+        }
+        .status.generated {
+            background: var(--accent-weak);
+            color: var(--accent);
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 760px) {
+            main {
+                width: min(100% - 28px, 1120px);
+                padding-top: 24px;
+            }
+            header,
+            .filters,
+            .header-actions {
+                display: block;
+            }
+            h1 {
+                font-size: 26px;
+            }
+            .count,
+            .button.primary,
+            .filters label,
+            .filters select,
+            .filters button,
+            .filters .button {
+                margin-top: 12px;
+                width: 100%;
+            }
+            table,
+            thead,
+            tbody,
+            tr,
+            th,
+            td {
+                display: block;
+            }
+            thead {
+                display: none;
+            }
+            tr {
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                margin-bottom: 12px;
+                padding: 10px;
+            }
+            td {
+                border-bottom: 0;
+                padding: 8px 2px;
+            }
+            td[data-label]::before {
+                content: attr(data-label);
+                display: block;
+                color: var(--muted);
+                font-size: 12px;
+                margin-bottom: 3px;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <p class="eyebrow">REPORT ANALYSIS AGENT</p>
+            <h1>诊断报告任务</h1>
+        </div>
+        <div class="header-actions">
+            <a class="button primary" href="/reports/new">新建报告任务</a>
+            <div class="count">
+                <strong th:text="${#lists.size(reports)}">0</strong>
+                <span>条记录</span>
+            </div>
+        </div>
+    </header>
+
+    <div th:if="${message}" class="message" th:text="${message}">报告任务已提交</div>
+
+    <form class="filters" method="get" action="/">
+        <label>
+            报告状态
+            <select name="status">
+                <option value="" th:selected="${statusFilter == null}">全部状态</option>
+                <option th:each="status : ${statuses}"
+                        th:value="${status.name()}"
+                        th:text="${status.displayName()}"
+                        th:selected="${statusFilter == status}">报告已生成</option>
+            </select>
+        </label>
+        <button class="primary" type="submit">查询</button>
+        <a class="button" href="/">重置</a>
+    </form>
+
+    <section th:if="${#lists.isEmpty(reports)}" class="empty">
+        当前没有符合条件的报告任务。
+    </section>
+
+    <table th:if="${!#lists.isEmpty(reports)}">
+        <thead>
+        <tr>
+            <th>报告</th>
+            <th>状态</th>
+            <th>提交时间</th>
+            <th>更新时间</th>
+            <th>操作</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="report : ${reports}">
+            <td data-label="报告">
+                <a th:if="${report.previewUrl != null}" class="title-link" th:href="${report.previewUrl}" th:text="${report.title}">诊断报告</a>
+                <strong th:if="${report.previewUrl == null}" th:text="${report.title}">诊断报告</strong>
+                <div class="summary" th:text="${report.inputSummary}">customer/C001 · person · 2026-05-01 至 2026-05-10</div>
+                <div class="file-name" th:if="${report.fileName != null}" th:text="${report.fileName}">diagnosis.html</div>
+                <div class="error" th:if="${report.errorMessage != null}" th:text="${report.errorMessage}">生成失败</div>
+            </td>
+            <td data-label="状态">
+                <span class="status"
+                      th:classappend="${report.status.name() == 'GENERATED'} ? ' generated' : ''"
+                      th:text="${report.statusLabel}">报告未生成</span>
+            </td>
+            <td data-label="提交时间" th:text="${report.createdAt}">2026-05-29T00:00:00Z</td>
+            <td data-label="更新时间" th:text="${report.updatedAt}">2026-05-29T00:00:00Z</td>
+            <td data-label="操作">
+                <div class="actions" th:if="${report.previewUrl != null}">
+                    <a class="button" th:href="${report.previewUrl}">预览</a>
+                    <a class="button" th:href="${report.downloadUrl}">下载</a>
+                </div>
+                <span class="summary" th:if="${report.previewUrl == null}">等待后台生成</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
