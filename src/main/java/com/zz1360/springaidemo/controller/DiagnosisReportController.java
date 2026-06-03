@@ -2,9 +2,11 @@ package com.zz1360.springaidemo.controller;
 
 import java.nio.file.Path;
 
+import com.zz1360.springaidemo.dto.AgentReportRequest;
 import com.zz1360.springaidemo.dto.DiagnosisReportRequest;
 import com.zz1360.springaidemo.dto.ReportGenerationResponse;
 import com.zz1360.springaidemo.service.DiagnosisReportService;
+import com.zz1360.springaidemo.service.ReportAgentService;
 import jakarta.validation.Valid;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -24,9 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class DiagnosisReportController {
 
     private final DiagnosisReportService diagnosisReportService;
+    private final ReportAgentService reportAgentService;
 
-    public DiagnosisReportController(DiagnosisReportService diagnosisReportService) {
+    public DiagnosisReportController(
+            DiagnosisReportService diagnosisReportService,
+            ReportAgentService reportAgentService
+    ) {
         this.diagnosisReportService = diagnosisReportService;
+        this.reportAgentService = reportAgentService;
     }
 
     @PostMapping("/diagnosis")
@@ -34,6 +41,13 @@ public class DiagnosisReportController {
             @Valid @RequestBody DiagnosisReportRequest request
     ) {
         return ResponseEntity.status(201).body(diagnosisReportService.generateReport(request));
+    }
+
+    @PostMapping("/agent/diagnosis")
+    public ResponseEntity<ReportGenerationResponse> generateDiagnosisReportWithAgent(
+            @Valid @RequestBody AgentReportRequest request
+    ) {
+        return ResponseEntity.status(201).body(reportAgentService.generateReport(request));
     }
 
     @GetMapping("/{reportId}/download")

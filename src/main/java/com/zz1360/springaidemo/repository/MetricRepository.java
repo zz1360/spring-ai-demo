@@ -3,7 +3,9 @@ package com.zz1360.springaidemo.repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.zz1360.springaidemo.dto.DiagnosisReportRequest;
 import com.zz1360.springaidemo.model.AttributionObjectOption;
@@ -65,37 +67,101 @@ public class MetricRepository {
 
     public List<DiagnosisObjectOption> findDiagnosisObjectOptions() {
         String sql = """
-                select distinct diagnosis_object_type, diagnosis_object_id, diagnosis_object_name
-                from diagnosis_metrics
-                order by diagnosis_object_type, diagnosis_object_name, diagnosis_object_id
+                select object_type, object_id, object_name
+                from diagnosis_object_options
+                where enabled = true
+                order by sort_order, object_name, object_type, object_id
                 """;
         return jdbcTemplate.query(sql, new MapSqlParameterSource(), (rs, rowNum) -> new DiagnosisObjectOption(
-                rs.getString("diagnosis_object_type"),
-                rs.getString("diagnosis_object_id"),
-                rs.getString("diagnosis_object_name")
+                rs.getString("object_type"),
+                rs.getString("object_id"),
+                rs.getString("object_name")
         ));
     }
 
     public List<String> findAttributionObjectTypes() {
         String sql = """
-                select distinct attribution_object_type
-                from diagnosis_metrics
-                order by attribution_object_type
+                select object_type
+                from attribution_object_type_options
+                where enabled = true
+                order by sort_order, object_type
                 """;
         return jdbcTemplate.queryForList(sql, new MapSqlParameterSource(), String.class);
     }
 
     public List<AttributionObjectOption> findAttributionObjectOptions() {
         String sql = """
-                select distinct attribution_object_type, attribution_object_id, attribution_object_name
-                from diagnosis_metrics
-                order by attribution_object_type, attribution_object_name, attribution_object_id
+                select object_type, object_id, object_name
+                from attribution_object_options
+                where enabled = true
+                order by object_type, sort_order, object_name, object_id
                 """;
         return jdbcTemplate.query(sql, new MapSqlParameterSource(), (rs, rowNum) -> new AttributionObjectOption(
-                rs.getString("attribution_object_type"),
-                rs.getString("attribution_object_id"),
-                rs.getString("attribution_object_name")
+                rs.getString("object_type"),
+                rs.getString("object_id"),
+                rs.getString("object_name")
         ));
+    }
+
+    public boolean isDiagnosisObjectEnabled(String objectType, String objectId) {
+        String sql = """
+                select count(*)
+                from diagnosis_object_options
+                where object_type = :objectType
+                  and object_id = :objectId
+                  and enabled = true
+                """;
+        Integer count = jdbcTemplate.queryForObject(
+                sql,
+                new MapSqlParameterSource()
+                        .addValue("objectType", objectType)
+                        .addValue("objectId", objectId),
+                Integer.class
+        );
+        return count != null && count > 0;
+    }
+
+    public boolean isAttributionObjectTypeEnabled(String objectType) {
+        String sql = """
+                select count(*)
+                from attribution_object_type_options
+                where object_type = :objectType
+                  and enabled = true
+                """;
+        Integer count = jdbcTemplate.queryForObject(
+                sql,
+                new MapSqlParameterSource("objectType", objectType),
+                Integer.class
+        );
+        return count != null && count > 0;
+    }
+
+    public boolean areAttributionObjectsEnabled(String objectType, List<String> objectIds) {
+        List<String> normalizedIds = objectIds == null
+                ? List.of()
+                : objectIds.stream()
+                .filter(id -> id != null && !id.isBlank())
+                .toList();
+        if (normalizedIds.isEmpty()) {
+            return true;
+        }
+
+        Set<String> uniqueIds = new HashSet<>(normalizedIds);
+        String sql = """
+                select count(distinct object_id)
+                from attribution_object_options
+                where object_type = :objectType
+                  and object_id in (:objectIds)
+                  and enabled = true
+                """;
+        Integer count = jdbcTemplate.queryForObject(
+                sql,
+                new MapSqlParameterSource()
+                        .addValue("objectType", objectType)
+                        .addValue("objectIds", uniqueIds),
+                Integer.class
+        );
+        return count != null && count == uniqueIds.size();
     }
 
     public DateRange findAvailableDateRange() {

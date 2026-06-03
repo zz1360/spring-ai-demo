@@ -218,6 +218,10 @@
             <span th:text="'时间段：' + ${analysis.startDate} + ' 至 ' + ${analysis.endDate}">时间段</span>
             <span th:text="'样本数：' + ${analysis.observationCount}">样本数</span>
             <span th:text="'AI模式：' + ${analysis.insight.mode}">AI模式</span>
+            <span th:text="'汇总粒度：' + ${analysis.request.reportGranularity}">汇总粒度</span>
+            <span th:text="'分析重点：' + ${analysis.request.analysisFocus}">分析重点</span>
+            <span th:text="'异常敏感度：' + ${analysis.request.anomalySensitivity}">异常敏感度</span>
+            <span th:text="'报告详略：' + ${analysis.request.reportDetailLevel}">报告详略</span>
         </div>
     </section>
 

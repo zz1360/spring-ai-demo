@@ -34,6 +34,8 @@ public record ReportGenerationRecord(
         }
         return request.diagnosisObjectType() + "/" + request.diagnosisObjectId()
                 + " · " + request.attributionObjectType() + ": " + attributionIds
-                + " · " + request.startDate() + " 至 " + request.endDate();
+                + " · " + request.startDate() + " 至 " + request.endDate()
+                + " · " + request.reportGranularity()
+                + " / " + request.analysisFocus();
     }
 }

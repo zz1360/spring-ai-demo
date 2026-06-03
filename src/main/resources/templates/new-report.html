@@ -90,6 +90,13 @@
         .field.full {
             grid-column: 1 / -1;
         }
+        .section-title {
+            grid-column: 1 / -1;
+            margin: 4px 0 -4px;
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 800;
+        }
         .error {
             color: var(--danger);
             font-size: 12px;
@@ -213,6 +220,60 @@
                 </label>
                 <div class="error" th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}">请选择结束日期</div>
                 <div class="error" th:if="${#fields.hasErrors('dateRangeValid')}" th:errors="*{dateRangeValid}">开始日期必须早于或等于结束日期</div>
+            </div>
+
+            <h2 class="section-title">报告配置</h2>
+
+            <div class="field">
+                <label>
+                    汇总粒度
+                    <select th:field="*{reportGranularity}" required>
+                        <option th:each="option : ${reportGranularityOptions}"
+                                th:value="${option.optionValue()}"
+                                th:text="${option.optionLabel()}"
+                                th:title="${option.optionDescription()}">按日汇总</option>
+                    </select>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('reportGranularity')}" th:errors="*{reportGranularity}">请选择汇总粒度</div>
+            </div>
+
+            <div class="field">
+                <label>
+                    分析重点
+                    <select th:field="*{analysisFocus}" required>
+                        <option th:each="option : ${analysisFocusOptions}"
+                                th:value="${option.optionValue()}"
+                                th:text="${option.optionLabel()}"
+                                th:title="${option.optionDescription()}">综合诊断</option>
+                    </select>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('analysisFocus')}" th:errors="*{analysisFocus}">请选择分析重点</div>
+            </div>
+
+            <div class="field">
+                <label>
+                    异常敏感度
+                    <select th:field="*{anomalySensitivity}" required>
+                        <option th:each="option : ${anomalySensitivityOptions}"
+                                th:value="${option.optionValue()}"
+                                th:text="${option.optionLabel()}"
+                                th:title="${option.optionDescription()}">标准敏感度</option>
+                    </select>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('anomalySensitivity')}" th:errors="*{anomalySensitivity}">请选择异常敏感度</div>
+            </div>
+
+            <div class="field">
+                <label>
+                    报告详略
+                    <select th:field="*{reportDetailLevel}" required>
+                        <option th:each="option : ${reportDetailLevelOptions}"
+                                th:value="${option.optionValue()}"
+                                th:text="${option.optionLabel()}"
+                                th:title="${option.optionDescription()}">标准报告</option>
+                    </select>
+                </label>
+                <div class="error" th:if="${#fields.hasErrors('reportDetailLevel')}" th:errors="*{reportDetailLevel}">请选择报告详略</div>
             </div>
         </div>
 

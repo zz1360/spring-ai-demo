@@ -27,6 +27,18 @@ public class ReportCreationForm {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 
+    @NotBlank
+    private String reportGranularity;
+
+    @NotBlank
+    private String analysisFocus;
+
+    @NotBlank
+    private String anomalySensitivity;
+
+    @NotBlank
+    private String reportDetailLevel;
+
     public DiagnosisReportRequest toRequest() {
         String[] parts = diagnosisObjectKey.split("\\|", 3);
         String objectType = parts.length > 0 ? parts[0] : "";
@@ -39,7 +51,11 @@ public class ReportCreationForm {
                 attributionObjectType,
                 normalizeAttributionObjectIds(),
                 startDate,
-                endDate
+                endDate,
+                reportGranularity,
+                analysisFocus,
+                anomalySensitivity,
+                reportDetailLevel
         );
     }
 
@@ -100,5 +116,37 @@ public class ReportCreationForm {
 
     public void setEndDate(LocalDate endDate) {
         this.endDate = endDate;
+    }
+
+    public String getReportGranularity() {
+        return reportGranularity;
+    }
+
+    public void setReportGranularity(String reportGranularity) {
+        this.reportGranularity = reportGranularity;
+    }
+
+    public String getAnalysisFocus() {
+        return analysisFocus;
+    }
+
+    public void setAnalysisFocus(String analysisFocus) {
+        this.analysisFocus = analysisFocus;
+    }
+
+    public String getAnomalySensitivity() {
+        return anomalySensitivity;
+    }
+
+    public void setAnomalySensitivity(String anomalySensitivity) {
+        this.anomalySensitivity = anomalySensitivity;
+    }
+
+    public String getReportDetailLevel() {
+        return reportDetailLevel;
+    }
+
+    public void setReportDetailLevel(String reportDetailLevel) {
+        this.reportDetailLevel = reportDetailLevel;
     }
 }

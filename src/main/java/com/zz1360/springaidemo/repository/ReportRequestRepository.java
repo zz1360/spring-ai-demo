@@ -6,7 +6,9 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.zz1360.springaidemo.dto.DiagnosisReportRequest;
@@ -17,6 +19,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class ReportRequestRepository {
@@ -27,6 +30,7 @@ public class ReportRequestRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    @Transactional
     public void insertPending(ReportGenerationRecord record) {
         String sql = """
                 insert into report_generation_requests (
@@ -56,6 +60,7 @@ public class ReportRequestRepository {
                 .addValue("endDate", record.request().endDate(), Types.DATE)
                 .addValue("createdAt", Timestamp.from(record.createdAt()))
                 .addValue("updatedAt", Timestamp.from(record.updatedAt())));
+        insertReportParameters(record.id(), record.request().reportParameterSelections());
     }
 
     public Optional<ReportGenerationRecord> findById(String id) {
@@ -69,7 +74,9 @@ public class ReportRequestRepository {
                 new MapSqlParameterSource("id", id),
                 new ReportGenerationRecordRowMapper()
         );
-        return records.stream().findFirst();
+        return records.stream()
+                .findFirst()
+                .map(this::withReportParameters);
     }
 
     public List<ReportGenerationRecord> findByStatus(ReportStatus status) {
@@ -83,7 +90,9 @@ public class ReportRequestRepository {
             params.addValue("status", status.name());
         }
         sql.append(" order by created_at desc");
-        return jdbcTemplate.query(sql.toString(), params, new ReportGenerationRecordRowMapper());
+        return jdbcTemplate.query(sql.toString(), params, new ReportGenerationRecordRowMapper()).stream()
+                .map(this::withReportParameters)
+                .toList();
     }
 
     public void markGenerated(String id, ReportGenerationResponse response) {
@@ -143,6 +152,55 @@ public class ReportRequestRepository {
             return value;
         }
         return value.substring(0, maxLength);
+    }
+
+    private void insertReportParameters(String requestId, Map<String, String> selections) {
+        String sql = """
+                insert into report_request_parameters (request_id, parameter_code, option_value)
+                values (:requestId, :parameterCode, :optionValue)
+                """;
+        selections.forEach((parameterCode, optionValue) -> jdbcTemplate.update(
+                sql,
+                new MapSqlParameterSource()
+                        .addValue("requestId", requestId)
+                        .addValue("parameterCode", parameterCode)
+                        .addValue("optionValue", optionValue)
+        ));
+    }
+
+    private ReportGenerationRecord withReportParameters(ReportGenerationRecord record) {
+        String sql = """
+                select parameter_code, option_value
+                from report_request_parameters
+                where request_id = :requestId
+                order by parameter_code
+                """;
+        Map<String, String> selections = jdbcTemplate.query(
+                sql,
+                new MapSqlParameterSource("requestId", record.id()),
+                rs -> {
+                    Map<String, String> values = new LinkedHashMap<>();
+                    while (rs.next()) {
+                        values.put(rs.getString("parameter_code"), rs.getString("option_value"));
+                    }
+                    return values;
+                }
+        );
+        if (selections == null || selections.isEmpty()) {
+            return record;
+        }
+        return new ReportGenerationRecord(
+                record.id(),
+                record.status(),
+                record.request().withReportParameterSelections(selections),
+                record.reportId(),
+                record.fileName(),
+                record.previewUrl(),
+                record.downloadUrl(),
+                record.createdAt(),
+                record.updatedAt(),
+                record.errorMessage()
+        );
     }
 
     private static final class ReportGenerationRecordRowMapper implements RowMapper<ReportGenerationRecord> {

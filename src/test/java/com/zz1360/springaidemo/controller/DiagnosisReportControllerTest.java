@@ -22,6 +22,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -40,6 +41,9 @@ class DiagnosisReportControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void generatesReportAndServesDownloadAndPreview() throws Exception {
@@ -95,11 +99,136 @@ class DiagnosisReportControllerTest {
     }
 
     @Test
+    void agentEndpointGeneratesReportFromNaturalLanguageInstruction() throws Exception {
+        String request = """
+                {
+                  "message": "请生成客户B在2026-05-01到2026-05-10按人员归因的诊断报告"
+                }
+                """;
+
+        MvcResult result = mockMvc.perform(post("/api/reports/agent/diagnosis")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reportId").isNotEmpty())
+                .andExpect(jsonPath("$.previewUrl").value(containsString("/preview")))
+                .andExpect(jsonPath("$.aiMode").value("spring-ai-agent"))
+                .andReturn();
+
+        ReportGenerationResponse response = objectMapper.readValue(
+                result.getResponse().getContentAsString(),
+                ReportGenerationResponse.class
+        );
+        String html = Files.readString(
+                Path.of("target/test-reports", response.fileName()),
+                StandardCharsets.UTF_8
+        );
+        assertThat(html)
+                .contains("客户B 诊断报告")
+                .contains("客诉率")
+                .contains("spring-ai-agent-tool");
+    }
+
+    @Test
+    void formOptionsComeFromConfigurationTables() throws Exception {
+        jdbcTemplate.update(
+                """
+                        insert into diagnosis_object_options (
+                            object_type, object_id, object_name, sort_order, enabled
+                        ) values (?, ?, ?, ?, ?)
+                """,
+                "warehouse",
+                "W001",
+                "配置仓库A",
+                20,
+                true
+        );
+        jdbcTemplate.update(
+                """
+                        insert into attribution_object_type_options (
+                            object_type, type_name, sort_order, enabled
+                        ) values (?, ?, ?, ?)
+                """,
+                "device",
+                "设备",
+                20,
+                true
+        );
+        jdbcTemplate.update(
+                """
+                        insert into attribution_object_options (
+                            object_type, object_id, object_name, sort_order, enabled
+                        ) values (?, ?, ?, ?, ?)
+                """,
+                "device",
+                "D001",
+                "闸机设备",
+                10,
+                true
+        );
+
+        mockMvc.perform(get("/reports/new"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("配置仓库A (warehouse / W001)")))
+                .andExpect(content().string(containsString("device")))
+                .andExpect(content().string(containsString("闸机设备 (D001)")));
+    }
+
+    @Test
+    void generatesDifferentReportContentForDifferentInputs() throws Exception {
+        ReportGenerationResponse customerResponse = generateReport("""
+                {
+                  "diagnosisObjectType": "customer",
+                  "diagnosisObjectId": "C002",
+                  "diagnosisObjectName": "客户B",
+                  "attributionObjectType": "person",
+                  "startDate": "2026-05-01",
+                  "endDate": "2026-05-10"
+                }
+                """);
+        ReportGenerationResponse venueResponse = generateReport("""
+                {
+                  "diagnosisObjectType": "venue",
+                  "diagnosisObjectId": "V001",
+                  "diagnosisObjectName": "一号场地",
+                  "attributionObjectType": "aoi",
+                  "startDate": "2026-05-01",
+                  "endDate": "2026-05-10"
+                }
+                """);
+
+        String customerHtml = Files.readString(
+                Path.of("target/test-reports", customerResponse.fileName()),
+                StandardCharsets.UTF_8
+        );
+        String venueHtml = Files.readString(
+                Path.of("target/test-reports", venueResponse.fileName()),
+                StandardCharsets.UTF_8
+        );
+
+        assertThat(customerHtml)
+                .contains("客户B 诊断报告")
+                .contains("复购率")
+                .contains("客诉率")
+                .doesNotContain("拥堵指数");
+        assertThat(venueHtml)
+                .contains("一号场地 诊断报告")
+                .contains("拥堵指数")
+                .contains("入口区域")
+                .doesNotContain("复购率");
+        assertThat(customerHtml).isNotEqualTo(venueHtml);
+    }
+
+    @Test
     void formSubmitsReportTaskForBackgroundGeneration() throws Exception {
         mockMvc.perform(get("/reports/new"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("新建报告任务")))
-                .andExpect(content().string(containsString("客户A")));
+                .andExpect(content().string(containsString("客户A")))
+                .andExpect(content().string(containsString("按日汇总")))
+                .andExpect(content().string(containsString("综合诊断")))
+                .andExpect(content().string(containsString("标准敏感度")))
+                .andExpect(content().string(containsString("标准报告")));
 
         mockMvc.perform(post("/reports")
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
@@ -107,13 +236,43 @@ class DiagnosisReportControllerTest {
                         .param("attributionObjectType", "person")
                         .param("attributionObjectIds", "P001")
                         .param("startDate", "2026-05-01")
-                        .param("endDate", "2026-05-10"))
+                        .param("endDate", "2026-05-10")
+                        .param("reportGranularity", "WEEKLY")
+                        .param("analysisFocus", "ANOMALY")
+                        .param("anomalySensitivity", "HIGH")
+                        .param("reportDetailLevel", "FULL"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/"));
+
+        Integer savedSelections = jdbcTemplate.queryForObject(
+                """
+                        select count(*)
+                        from report_request_parameters
+                        where option_value in ('WEEKLY', 'ANOMALY', 'HIGH', 'FULL')
+                        """,
+                Integer.class
+        );
+        assertThat(savedSelections).isEqualTo(4);
 
         mockMvc.perform(get("/?status=PENDING"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("报告未生成")));
+    }
+
+    @Test
+    void rejectsDisabledOrUnknownFormOptions() throws Exception {
+        mockMvc.perform(post("/reports")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("diagnosisObjectKey", "customer|C001|客户A")
+                        .param("attributionObjectType", "missing")
+                        .param("startDate", "2026-05-01")
+                        .param("endDate", "2026-05-10")
+                        .param("reportGranularity", "DAILY")
+                        .param("analysisFocus", "COMPREHENSIVE")
+                        .param("anomalySensitivity", "STANDARD")
+                        .param("reportDetailLevel", "STANDARD"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("请选择有效的归因对象类型")));
     }
 
     @Test
@@ -133,5 +292,14 @@ class DiagnosisReportControllerTest {
                         .content(request))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details[0]").value("startDate must be earlier than or equal to endDate"));
+    }
+
+    private ReportGenerationResponse generateReport(String request) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/reports/diagnosis")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readValue(result.getResponse().getContentAsString(), ReportGenerationResponse.class);
     }
 }

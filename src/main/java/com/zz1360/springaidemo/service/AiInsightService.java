@@ -35,11 +35,11 @@ public class AiInsightService {
 
     public AiInsight generateInsight(DiagnosisAnalysis analysis) {
         if (!aiEnabled) {
-            return fallbackInsight(analysis, "mock");
+            return generateDeterministicInsight(analysis, "mock");
         }
         ChatClient.Builder builder = chatClientBuilder.getIfAvailable();
         if (builder == null) {
-            return fallbackInsight(analysis, "mock");
+            return generateDeterministicInsight(analysis, "mock");
         }
 
         try {
@@ -57,7 +57,7 @@ public class AiInsightService {
             return new AiInsight("spring-ai", payload.summary(), payload.recommendations());
         } catch (Exception ex) {
             LOGGER.warn("Falling back to deterministic insight because Spring AI call failed.", ex);
-            return fallbackInsight(analysis, "mock-fallback");
+            return generateDeterministicInsight(analysis, "mock-fallback");
         }
     }
 
@@ -97,7 +97,7 @@ public class AiInsightService {
         );
     }
 
-    private AiInsight fallbackInsight(DiagnosisAnalysis analysis, String mode) {
+    public AiInsight generateDeterministicInsight(DiagnosisAnalysis analysis, String mode) {
         if (analysis.observationCount() == 0) {
             return new AiInsight(
                     mode,
